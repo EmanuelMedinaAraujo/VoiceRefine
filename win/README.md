@@ -16,7 +16,7 @@ Copy `VoiceRefine.exe` to the Windows machine and double-click it. You don't nee
 2. downloads the speech engine and the model once, checking each file against a pinned SHA-256:
    - with an NVIDIA driver: whisper.cpp with CUDA 12.4, 685 MB,
    - otherwise: whisper.cpp for the processor, 9 MB,
-   - the model `large-v3-turbo-q5_0`, 574 MB. It is the model Voxtype uses for German, and here it does English too.
+   - the model `large-v3-turbo-q5_0`, 574 MB. It is the model Voxtype uses for German meetings, and here it does English dictation.
 3. shows a notification when dictation is ready.
 
 If Windows lacks the Visual C++ runtime that whisper.cpp needs, VoiceRefine runs Microsoft's installer for it. That installer asks once for permission. If the download breaks off, VoiceRefine continues it every minute.
@@ -33,9 +33,9 @@ The same as on Linux:
 
 | Key | |
 |---|---|
-| hold F9 / F10 | dictate English / German, saved |
-| hold Win+F9 / Win+F10 | the same, private: nothing is saved |
-| Ctrl+Win+X / Ctrl+Win+Alt+X | start and stop English / German, saved |
+| hold F9 | dictate, saved |
+| hold Win+F9 | the same, private: nothing is saved |
+| Ctrl+Win+X | start and stop, saved |
 | F5 | fix the last dictation, right after it was typed |
 | Shift+F5 | accept the last dictation as right, at the same time F5 would fix it |
 

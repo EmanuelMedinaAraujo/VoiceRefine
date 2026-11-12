@@ -41,7 +41,7 @@ func read(path string) string {
 }
 
 // State is what the daemon's state file says: idle, recording or transcribing. It is "" when the
-// daemon is down (unloaded after an idle hour, or restarting into the other language), because
+// daemon is down (unloaded after an idle hour or in power-saver, or restarting), because
 // voxtype-key and the daemon remove the file then. Since is when the state last changed.
 func (p Paths) State() (state string, since time.Time) {
 	st, err := os.Stat(p.StateFile())
@@ -54,8 +54,7 @@ func (p Paths) State() (state string, since time.Time) {
 // Busy is true while Voxtype records or transcribes. A start key is then ignored by Voxtype.
 func Busy(state string) bool { return state == "recording" || state == "transcribing" }
 
-// MeetingRunning mirrors voxtype-key: during a meeting the daemon dictates in the meeting language
-// whichever key is pressed.
+// MeetingRunning mirrors voxtype-key: during a meeting the daemon dictates in the meeting language.
 func (p Paths) MeetingRunning() bool {
 	if _, err := os.Stat(filepath.Join(p.Runtime, "voxtype-meeting.toml")); err != nil {
 		return false
@@ -64,33 +63,9 @@ func (p Paths) MeetingRunning() bool {
 	return s != "" && !strings.HasPrefix(s, "idle")
 }
 
-// Language is the language the daemon holds, as the keys last asked for it.
-func (p Paths) Language() string {
-	if l := read(filepath.Join(p.Runtime, "voxtype-language")); l != "" {
-		return l
-	}
-	return "en"
-}
-
 // PowerMode is the mode voxtype-daemon started the daemon in: power or battery. It is written at
 // each daemon start, including the one a key press triggers after an idle unload.
 func (p Paths) PowerMode() string { return read(filepath.Join(p.Runtime, "voxtype-power-mode")) }
-
-// ActiveConfig is the config the daemon runs on for a language: voxtype-daemon writes a copy with
-// other models for languages other than English.
-func (p Paths) ActiveConfig(language string) string {
-	if language != "en" {
-		if copy := filepath.Join(p.Runtime, "voxtype-language.toml"); exists(copy) {
-			return copy
-		}
-	}
-	return p.ConfigFile()
-}
-
-func exists(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
-}
 
 // Model reads `model = "..."` from an engine's section ([cohere], [whisper], [parakeet]).
 func Model(configPath, engine string) string {

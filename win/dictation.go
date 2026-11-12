@@ -24,6 +24,10 @@ type Take interface {
 	Stop() []byte // ends the recording and returns its raw samples
 }
 
+// dictationLanguage is the language dictation asks the engine for and info.txt records. German
+// dictation was dropped on 2026-11-12.
+const dictationLanguage = "en"
+
 // Engine turns speech into text.
 type Engine interface {
 	// Unavailable says why nothing can be dictated yet, for example while the model downloads.
@@ -89,7 +93,6 @@ type Dictation struct {
 	take      Take
 	takeID    int
 	started   time.Time
-	language  string
 	trigger   string
 	private   bool
 	lastPress time.Time
@@ -104,7 +107,7 @@ func (d *Dictation) setState(s string) {
 }
 
 // Start begins a take and returns its id, or 0 when nothing started.
-func (d *Dictation) Start(language, trigger string, private bool) int {
+func (d *Dictation) Start(trigger string, private bool) int {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	// Every start counts, the private ones too: the last dictation can only be fixed until the next starts.
@@ -122,7 +125,7 @@ func (d *Dictation) Start(language, trigger string, private bool) int {
 		return 0
 	}
 	d.takeID++
-	d.take, d.started, d.language, d.trigger, d.private = take, d.Now(), language, trigger, private
+	d.take, d.started, d.trigger, d.private = take, d.Now(), trigger, private
 	d.setState(Recording)
 	id := d.takeID
 	time.AfterFunc(maxTake, func() { d.stop(id, true) })
@@ -133,7 +136,7 @@ func (d *Dictation) Start(language, trigger string, private bool) int {
 func (d *Dictation) Stop(id int) { d.stop(id, false) }
 
 // Toggle starts a take, or stops the one running.
-func (d *Dictation) Toggle(language string) {
+func (d *Dictation) Toggle() {
 	d.mu.Lock()
 	state, id := d.state, d.takeID
 	d.mu.Unlock()
@@ -141,7 +144,7 @@ func (d *Dictation) Toggle(language string) {
 		d.Stop(id)
 		return
 	}
-	d.Start(language, "toggle", false)
+	d.Start("toggle", false)
 }
 
 func (d *Dictation) stop(id int, cut bool) {
@@ -153,20 +156,19 @@ func (d *Dictation) stop(id int, cut bool) {
 	pcm := d.take.Stop()
 	d.take = nil
 	d.setState(Transcribing)
-	t := take{pcm: pcm, started: d.started, language: d.language, trigger: d.trigger, private: d.private, cut: cut,
+	t := take{pcm: pcm, started: d.started, trigger: d.trigger, private: d.private, cut: cut,
 		window: d.Desktop.Foreground()}
 	d.mu.Unlock()
 	go d.finish(t)
 }
 
 type take struct {
-	pcm      []byte
-	started  time.Time
-	language string
-	trigger  string
-	private  bool
-	cut      bool    // stopped by itself at maxTake
-	window   uintptr // the window in front when the take ended, which the text is for
+	pcm     []byte
+	started time.Time
+	trigger string
+	private bool
+	cut     bool    // stopped by itself at maxTake
+	window  uintptr // the window in front when the take ended, which the text is for
 }
 
 func (d *Dictation) finish(t take) {
@@ -180,7 +182,7 @@ func (d *Dictation) finish(t take) {
 		return
 	}
 	wav := clip.EncodeWAV(t.pcm)
-	text, err := d.Engine.Transcribe(wav, t.language)
+	text, err := d.Engine.Transcribe(wav, dictationLanguage)
 	if err != nil {
 		d.Desktop.Notify("Dictation failed", err.Error())
 		return
@@ -231,7 +233,7 @@ func (d *Dictation) save(t take, wav []byte, length time.Duration, text string, 
 		Status:     clip.Untouched,
 		Time:       t.started,
 		Length:     length,
-		Language:   t.language,
+		Language:   dictationLanguage,
 		Engine:     "whisper",
 		Model:      d.Engine.Model(),
 		Trigger:    t.trigger,

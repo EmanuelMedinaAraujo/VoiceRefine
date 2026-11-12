@@ -17,7 +17,7 @@ import (
 )
 
 // Voxtype runs only on Linux. Its Whisper engine is whisper.cpp, which ships for Windows: VoiceRefine
-// runs its server with the model Voxtype uses for German dictation, for English too.
+// runs its server with Whisper large-v3-turbo, the model Voxtype uses for German meetings.
 const (
 	modelName = "large-v3-turbo-q5_0"
 	modelFile = "ggml-" + modelName + ".bin"

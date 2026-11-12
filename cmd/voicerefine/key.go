@@ -14,54 +14,54 @@ import (
 // this long for its text lost its key release or its text.
 const staleAfter = 5 * time.Minute
 
+// dictationLanguage is what info.txt records: dictation is English only since German was dropped on
+// 2026-11-12. Older clips can say de.
+const dictationLanguage = "en"
+
 // key is what the dictation keys run instead of voxtype-key: it starts the recorder first, so the
 // clip holds all that Voxtype hears, then passes the key on to voxtype-key unchanged.
 //
-//	voicerefine key [--private] <start|stop|toggle|cancel> [language]
+//	voicerefine key [--private] <start|stop|toggle|cancel>
 func (a *App) key(args []string) error {
 	fs := flag.NewFlagSet("key", flag.ContinueOnError)
 	private := fs.Bool("private", false, "dictate without saving")
-	if err := fs.Parse(args); err != nil || fs.NArg() < 1 || fs.NArg() > 2 {
+	if err := fs.Parse(args); err != nil || fs.NArg() != 1 {
 		return errUsage
 	}
-	action, language := fs.Arg(0), "en"
-	if fs.NArg() == 2 {
-		language = fs.Arg(1)
-	}
 
-	switch action {
+	switch action := fs.Arg(0); action {
 	case "start":
-		return a.keyStart(action, language, *private)
+		return a.keyStart(action, *private)
 	case "stop", "cancel":
-		return a.keyStop(action, language)
+		return a.keyStop(action)
 	case "toggle":
 		if state, _ := a.Vox.State(); state == "recording" {
-			return a.keyStop(action, language)
+			return a.keyStop(action)
 		}
-		return a.keyStart(action, language, *private)
+		return a.keyStart(action, *private)
 	}
 	return errUsage
 }
 
-func (a *App) voxtypeKey(action, language string) error {
-	_, err := a.Command("", a.Vox.KeyScript(), action, language)
+func (a *App) voxtypeKey(action string) error {
+	_, err := a.Command("", a.Vox.KeyScript(), action)
 	return err
 }
 
-func (a *App) keyStart(action, language string, private bool) error {
+func (a *App) keyStart(action string, private bool) error {
 	// Every start counts, the private ones too: the last dictation can only be fixed until the next starts.
 	os.MkdirAll(a.Run, 0o700)
 	os.WriteFile(a.path("last-press"), []byte(a.Now().Format(time.RFC3339Nano)+"\n"), 0o600)
 
 	state, _ := a.Vox.State()
 	// Voxtype ignores a start while it records or transcribes. During a meeting it dictates in the
-	// meeting language whichever key is pressed, so the saved language would be wrong.
+	// meeting language, so the saved language would be wrong.
 	if private || voxtype.Busy(state) || a.Vox.MeetingRunning() {
-		return a.voxtypeKey(action, language)
+		return a.voxtypeKey(action)
 	}
-	awake := state != "" && a.Vox.Language() == language
+	awake := state != ""
 	if awake && a.Vox.PowerMode() == "battery" {
-		return a.voxtypeKey(action, language)
+		return a.voxtypeKey(action)
 	}
 
 	var mine *Pending
@@ -87,20 +87,20 @@ func (a *App) keyStart(action, language string, private bool) error {
 		if action == "toggle" {
 			trigger = "toggle"
 		}
-		mine = &Pending{Dir: dir, PID: pid, Started: started, Language: language, Trigger: trigger, WokeUp: !awake}
+		mine = &Pending{Dir: dir, PID: pid, Started: started, Language: dictationLanguage, Trigger: trigger, WokeUp: !awake}
 		return a.savePending(mine)
 	})
 	if err != nil {
 		a.fail(err)
 	}
 
-	keyErr := a.voxtypeKey(action, language)
+	keyErr := a.voxtypeKey(action)
 	if mine == nil {
 		return keyErr
 	}
 
-	// voxtype-key returns once Voxtype was told to record. After an idle unload or a language
-	// switch it first loads the model, and Voxtype only listens from then on.
+	// voxtype-key returns once Voxtype was told to record. After an idle unload it first loads the
+	// model, and Voxtype only listens from then on.
 	listening := a.waitForState("recording", time.Second)
 	_, since := a.Vox.State()
 	a.locked(func() error {
@@ -131,7 +131,7 @@ func (a *App) waitForState(want string, limit time.Duration) bool {
 	}
 }
 
-func (a *App) keyStop(action, language string) error {
+func (a *App) keyStop(action string) error {
 	var mine *Pending
 	a.locked(func() error {
 		p := a.pending()
@@ -144,7 +144,7 @@ func (a *App) keyStop(action, language string) error {
 		return a.savePending(p)
 	})
 
-	keyErr := a.voxtypeKey(action, language)
+	keyErr := a.voxtypeKey(action)
 	if mine == nil {
 		return keyErr
 	}

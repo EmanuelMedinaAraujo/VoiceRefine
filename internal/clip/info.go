@@ -25,7 +25,7 @@ type Info struct {
 	Status     string        // Untouched, Verified or Corrected
 	Time       time.Time     // when the key was pressed, which is where the audio starts
 	Length     time.Duration // length of audio.wav
-	Language   string        // the language the key asked for, as Voxtype names it (en, de)
+	Language   string        // en; de in clips from German dictation, which was dropped on 2026-11-12
 	Engine     string        // the Voxtype engine that wrote the text (cohere, whisper, parakeet)
 	Model      string        // that engine's model
 	PowerMode  string        // power or battery, as voxtype-daemon chose it

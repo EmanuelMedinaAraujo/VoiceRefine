@@ -176,11 +176,11 @@ func (r *rig) folders() int {
 
 func TestPushToTalkSavesAudioTextAndInfo(t *testing.T) {
 	r := newRig(t)
-	r.key("start", "en")
+	r.key("start")
 	if r.a.pending() == nil {
 		t.Fatal("no folder waits for the text")
 	}
-	r.release("Hello world.", "stop", "en")
+	r.release("Hello world.", "stop")
 
 	saved := r.saved()
 	if len(saved) != 1 {
@@ -206,15 +206,15 @@ func TestPushToTalkSavesAudioTextAndInfo(t *testing.T) {
 	if l := r.a.last(); l == nil || l.Dir != dir || l.InApp != "Hello world." || l.Window != "0xabc" {
 		t.Fatalf("last = %+v", l)
 	}
-	if got := strings.Join(r.commands, "|"); !strings.Contains(got, "voxtype-key start en") || !strings.Contains(got, "voxtype-key stop en") {
+	if got := strings.Join(r.commands, "|"); !strings.Contains(got, "voxtype-key start") || !strings.Contains(got, "voxtype-key stop") {
 		t.Fatalf("keys not passed on: %s", got)
 	}
 }
 
 func TestATakeWithoutTextIsDeleted(t *testing.T) {
 	r := newRig(t)
-	r.key("start", "en")
-	r.release("", "stop", "en")
+	r.key("start")
+	r.release("", "stop")
 	if n := r.folders(); n != 0 {
 		t.Fatalf("%d folders left, want the folder deleted", n)
 	}
@@ -225,8 +225,8 @@ func TestATakeWithoutTextIsDeleted(t *testing.T) {
 
 func TestCancelDeletesTheFolder(t *testing.T) {
 	r := newRig(t)
-	r.key("start", "de")
-	r.key("cancel", "de")
+	r.key("start")
+	r.key("cancel")
 	if n := r.folders(); n != 0 {
 		t.Fatalf("%d folders left after a cancel", n)
 	}
@@ -246,15 +246,15 @@ func TestPrivateBatteryAndMeetingSaveNothing(t *testing.T) {
 			r := newRig(t)
 			prepare(r)
 			if name == "private" {
-				r.key("--private", "start", "en")
+				r.key("--private", "start")
 			} else {
-				r.key("start", "en")
+				r.key("start")
 			}
-			r.release("Secret.", "stop", "en")
+			r.release("Secret.", "stop")
 			if n := r.folders(); n != 0 {
 				t.Fatalf("%d folders saved", n)
 			}
-			if !strings.Contains(strings.Join(r.commands, "|"), "voxtype-key start en") {
+			if !strings.Contains(strings.Join(r.commands, "|"), "voxtype-key start") {
 				t.Fatal("the key did not reach voxtype-key")
 			}
 		})
@@ -265,8 +265,8 @@ func TestWakingUpIsMarked(t *testing.T) {
 	r := newRig(t)
 	os.Remove(r.a.Vox.StateFile()) // unloaded after an idle hour
 	r.asleep = true
-	r.key("start", "en")
-	r.release("Good morning.", "stop", "en")
+	r.key("start")
+	r.release("Good morning.", "stop")
 	saved := r.saved()
 	if len(saved) != 1 || !saved[0].Info.WokeUp || saved[0].Info.ListenAt < 40*time.Millisecond {
 		t.Fatalf("saved = %+v, want a woken clip that notes when Voxtype listened", saved)
@@ -277,7 +277,7 @@ func TestBatteryAfterWakingUpSavesNothing(t *testing.T) {
 	r := newRig(t)
 	os.Remove(r.a.Vox.StateFile())
 	r.write("voxtype-power-mode", "battery") // the daemon starts in battery mode
-	r.key("start", "en")
+	r.key("start")
 	if r.a.pending() != nil || r.folders() != 0 {
 		t.Fatal("a battery dictation kept its folder")
 	}
@@ -285,7 +285,7 @@ func TestBatteryAfterWakingUpSavesNothing(t *testing.T) {
 
 func TestAClipVoxtypeEndedAtItsLimitIsCutThere(t *testing.T) {
 	r := newRig(t)
-	r.key("start", "en")
+	r.key("start")
 	p := r.a.pending()
 	// Voxtype stops on its own half a second in; the key is still held.
 	r.setState("transcribing")
@@ -295,7 +295,7 @@ func TestAClipVoxtypeEndedAtItsLimitIsCutThere(t *testing.T) {
 		t.Fatal("the recorder still runs")
 	}
 	r.setState("idle")
-	r.key("stop", "en") // the late release only passes through
+	r.key("stop") // the late release only passes through
 
 	saved := r.saved()
 	if len(saved) != 1 || !saved[0].Info.CutAtLimit || saved[0].Info.Length != 500*time.Millisecond {
@@ -305,8 +305,8 @@ func TestAClipVoxtypeEndedAtItsLimitIsCutThere(t *testing.T) {
 
 func TestToggleStartsAndStops(t *testing.T) {
 	r := newRig(t)
-	r.key("toggle", "en")
-	r.release("Toggled.", "toggle", "en")
+	r.key("toggle")
+	r.release("Toggled.", "toggle")
 	saved := r.saved()
 	if len(saved) != 1 || saved[0].Info.Trigger != "toggle" {
 		t.Fatalf("saved = %+v", saved)
@@ -338,8 +338,8 @@ func (r *rig) lastOut(args ...string) string {
 }
 
 func dictate(r *rig, text string) string {
-	r.key("start", "en")
-	r.release(text, "stop", "en")
+	r.key("start")
+	r.release(text, "stop")
 	return r.a.last().Dir
 }
 
@@ -433,8 +433,8 @@ func TestFixAfterTheTimeLimitGoesToTheClipboard(t *testing.T) {
 func TestOnlyTheLastDictationCanBeFixed(t *testing.T) {
 	r := newRig(t)
 	dictate(r, "First.")
-	r.key("--private", "start", "en") // even a private dictation ends the chance to fix
-	r.release("Private.", "stop", "en")
+	r.key("--private", "start") // even a private dictation ends the chance to fix
+	r.release("Private.", "stop")
 	if out := r.lastOut(); !strings.Contains(out, `"fixable":false`) {
 		t.Fatalf("last = %s", out)
 	}
@@ -454,7 +454,7 @@ func TestF5OpensTheFixOnlyWhileItCanReplaceTheText(t *testing.T) {
 			dictate(r, "Helo")
 			r.a.Now = func() time.Time { return time.Now().Add(replaceLimit("Helo") + time.Second) }
 		}, pass},
-		{"newer dictation", func(r *rig) { dictate(r, "Helo"); r.key("start", "en") }, pass},
+		{"newer dictation", func(r *rig) { dictate(r, "Helo"); r.key("start") }, pass},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newRig(t)

@@ -2,17 +2,15 @@ package main
 
 // The keys are the ones voxtype-bench binds on Linux:
 //
-//	F9 / F10               push-to-talk, English / German, saved
-//	Win+F9 / Win+F10       the same, private: nothing is saved
-//	Ctrl+Win+X             toggle English, saved
-//	Ctrl+Win+Alt+X         toggle German, saved
+//	F9                     push-to-talk, saved
+//	Win+F9                 the same, private: nothing is saved
+//	Ctrl+Win+X             toggle, saved
 //	F5                     fix the last dictation, shortly after it was typed
 //	Shift+F5               accept the last dictation as right, in the same time as F5
 const (
-	vkF5  = 0x74
-	vkF9  = 0x78
-	vkF10 = 0x79
-	vkX   = 0x58
+	vkF5 = 0x74
+	vkF9 = 0x78
+	vkX  = 0x58
 )
 
 type mods struct{ ctrl, alt, shift, win bool }
@@ -28,10 +26,9 @@ const (
 )
 
 type keyEvent struct {
-	kind     keyKind
-	vk       uint32 // the push-to-talk key, which ends its take when it goes up
-	language string
-	private  bool
+	kind    keyKind
+	vk      uint32 // the push-to-talk key, which ends its take when it goes up
+	private bool
 }
 
 // hotkeys turns key presses into dictation events. Every press of a dictation key is swallowed
@@ -54,7 +51,7 @@ func (h *hotkeys) handle(vk uint32, down bool, m mods) (swallow bool, ev *keyEve
 			return false, nil, false
 		}
 		delete(h.held, vk)
-		if vk == vkF9 || vk == vkF10 {
+		if vk == vkF9 {
 			return true, &keyEvent{kind: keyStop, vk: vk}, false
 		}
 		return true, nil, false
@@ -63,16 +60,10 @@ func (h *hotkeys) handle(vk uint32, down bool, m mods) (swallow bool, ev *keyEve
 		return true, nil, false // auto-repeat
 	}
 	switch {
-	case (vk == vkF9 || vk == vkF10) && !m.ctrl && !m.alt && !m.shift:
-		ev = &keyEvent{kind: keyStart, vk: vk, language: "en", private: m.win}
-		if vk == vkF10 {
-			ev.language = "de"
-		}
-	case vk == vkX && m.ctrl && m.win && !m.shift:
-		ev = &keyEvent{kind: keyToggle, language: "en"}
-		if m.alt {
-			ev.language = "de"
-		}
+	case vk == vkF9 && !m.ctrl && !m.alt && !m.shift:
+		ev = &keyEvent{kind: keyStart, vk: vk, private: m.win}
+	case vk == vkX && m.ctrl && m.win && !m.alt && !m.shift:
+		ev = &keyEvent{kind: keyToggle}
 	case vk == vkF5 && m == mods{} && h.fixKey != nil && h.fixKey():
 		ev = &keyEvent{kind: keyFix}
 	case vk == vkF5 && m == mods{shift: true} && h.fixKey != nil && h.fixKey():
@@ -90,12 +81,12 @@ func dispatch(events <-chan keyEvent, d *Dictation, fix func()) {
 	for ev := range events {
 		switch ev.kind {
 		case keyStart:
-			takes[ev.vk] = d.Start(ev.language, "push-to-talk", ev.private)
+			takes[ev.vk] = d.Start("push-to-talk", ev.private)
 		case keyStop:
 			d.Stop(takes[ev.vk])
 			delete(takes, ev.vk)
 		case keyToggle:
-			d.Toggle(ev.language)
+			d.Toggle()
 		case keyFix:
 			fix()
 		case keyAccept:

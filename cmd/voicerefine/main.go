@@ -10,7 +10,7 @@ import (
 
 const usage = `usage: voicerefine <command>
 
-  key [--private] <start|stop|toggle|cancel> [language]
+  key [--private] <start|stop|toggle|cancel>
                   what the dictation keys run: records, then passes the key on to voxtype-key
   tap             Voxtype's post_process command: copies each text aside, unchanged
   fixkey          what F5 runs: opens the fix window while the fix can replace the typed text,

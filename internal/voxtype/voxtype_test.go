@@ -48,7 +48,7 @@ func TestMeetingRunning(t *testing.T) {
 	}
 }
 
-func TestModelOfTheActiveConfig(t *testing.T) {
+func TestModelOfTheConfig(t *testing.T) {
 	p := setup(t)
 	write(t, p.ConfigFile(), `
 [whisper]
@@ -58,17 +58,10 @@ model = "base.en"
 model = "cohere-transcribe-q4"
 language = "en"
 `)
-	if m := Model(p.ActiveConfig("en"), "cohere"); m != "cohere-transcribe-q4" {
+	if m := Model(p.ConfigFile(), "cohere"); m != "cohere-transcribe-q4" {
 		t.Fatalf("cohere model %q", m)
 	}
-	if m := Model(p.ActiveConfig("de"), "whisper"); m != "base.en" {
-		t.Fatalf("German without its config copy should read the main config, got %q", m)
-	}
-	write(t, filepath.Join(p.Runtime, "voxtype-language.toml"), "[whisper]\nmodel = \"large-v3-turbo\"\n")
-	if m := Model(p.ActiveConfig("de"), "whisper"); m != "large-v3-turbo" {
-		t.Fatalf("German whisper model %q", m)
-	}
-	if p.Language() != "en" {
-		t.Fatal("language should default to en")
+	if m := Model(p.ConfigFile(), "whisper"); m != "base.en" {
+		t.Fatalf("whisper model %q", m)
 	}
 }

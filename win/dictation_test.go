@@ -99,9 +99,9 @@ func newRig(t *testing.T) *rig {
 }
 
 // dictate holds the key, releases it, and waits until the text is in.
-func (r *rig) dictate(t *testing.T, language string, private bool) {
+func (r *rig) dictate(t *testing.T, private bool) {
 	t.Helper()
-	id := r.d.Start(language, "push-to-talk", private)
+	id := r.d.Start("push-to-talk", private)
 	if id == 0 {
 		t.Fatal("the take did not start")
 	}
@@ -130,11 +130,11 @@ func saved(t *testing.T, d *Dictation) []clip.Saved {
 
 func TestDictationTypesAndSaves(t *testing.T) {
 	r := newRig(t)
-	r.dictate(t, "de", false)
+	r.dictate(t, false)
 	if got := r.desk.typed(); got != "Hello there. How are you?" {
 		t.Fatalf("typed %q", got)
 	}
-	if r.engine.languages[0] != "de" {
+	if r.engine.languages[0] != "en" {
 		t.Fatalf("asked the engine for %v", r.engine.languages)
 	}
 	s := saved(t, r.d)
@@ -142,7 +142,7 @@ func TestDictationTypesAndSaves(t *testing.T) {
 		t.Fatalf("saved %+v", s)
 	}
 	i := s[0].Info
-	if i.Status != clip.Untouched || i.Language != "de" || i.Engine != "whisper" || i.Model != modelName ||
+	if i.Status != clip.Untouched || i.Language != "en" || i.Engine != "whisper" || i.Model != modelName ||
 		i.Trigger != "push-to-talk" || i.Length != time.Second || i.CutAtLimit {
 		t.Fatalf("info %+v", i)
 	}
@@ -157,7 +157,7 @@ func TestDictationTypesAndSaves(t *testing.T) {
 
 func TestPrivateDictationSavesNothing(t *testing.T) {
 	r := newRig(t)
-	r.dictate(t, "en", true)
+	r.dictate(t, true)
 	if r.desk.typed() == "" {
 		t.Fatal("nothing typed")
 	}
@@ -179,7 +179,7 @@ func TestNothingSavedWithoutWords(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			r := newRig(t)
 			setup(r)
-			r.dictate(t, "en", false)
+			r.dictate(t, false)
 			if r.desk.typed() != "" || len(saved(t, r.d)) != 0 {
 				t.Fatalf("typed %q, saved %d", r.desk.typed(), len(saved(t, r.d)))
 			}
@@ -189,8 +189,8 @@ func TestNothingSavedWithoutWords(t *testing.T) {
 
 func TestStartIsIgnoredWhileBusyOrNotReady(t *testing.T) {
 	r := newRig(t)
-	id := r.d.Start("en", "push-to-talk", false)
-	if again := r.d.Start("de", "push-to-talk", false); again != 0 {
+	id := r.d.Start("push-to-talk", false)
+	if again := r.d.Start("push-to-talk", false); again != 0 {
 		t.Fatal("a second take started while recording")
 	}
 	r.d.Stop(0) // the release of the ignored key
@@ -201,7 +201,7 @@ func TestStartIsIgnoredWhileBusyOrNotReady(t *testing.T) {
 	r.waitIdle(t)
 
 	r.engine.why = "Downloading."
-	if r.d.Start("en", "push-to-talk", false) != 0 {
+	if r.d.Start("push-to-talk", false) != 0 {
 		t.Fatal("started without an engine")
 	}
 	if n := len(r.desk.notified); n == 0 || r.desk.notified[n-1] != "Dictation is not ready" {
@@ -211,8 +211,8 @@ func TestStartIsIgnoredWhileBusyOrNotReady(t *testing.T) {
 
 func TestToggle(t *testing.T) {
 	r := newRig(t)
-	r.d.Toggle("en")
-	r.d.Toggle("en")
+	r.d.Toggle()
+	r.d.Toggle()
 	r.waitIdle(t)
 	s := saved(t, r.d)
 	if len(s) != 1 || s[0].Info.Trigger != "toggle" {
@@ -224,7 +224,7 @@ func TestFixReplacesTheTypedText(t *testing.T) {
 	r := newRig(t)
 	r.engine.text = "Hallo Welt"
 	r.desk.app = "Before: "
-	r.dictate(t, "de", false)
+	r.dictate(t, false)
 	dir, text, reason := r.d.FixTarget()
 	if reason != "" || text != "Hallo Welt" {
 		t.Fatalf("fix target %q %q", text, reason)
@@ -258,7 +258,7 @@ func TestFixReplacesTheTypedText(t *testing.T) {
 
 func TestFixGoesToTheClipboardInAnotherWindow(t *testing.T) {
 	r := newRig(t)
-	r.dictate(t, "en", false)
+	r.dictate(t, false)
 	dir, _, _ := r.d.FixTarget()
 	r.desk.window = 0xdef
 	start := time.Now()
@@ -286,7 +286,7 @@ func TestAcceptVerifiesOnlyWhileF5WouldOpenTheFix(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newRig(t)
-			r.dictate(t, "en", false)
+			r.dictate(t, false)
 			dir := r.d.last.Dir
 			tc.setup(r)
 			r.d.Accept()
@@ -299,9 +299,9 @@ func TestAcceptVerifiesOnlyWhileF5WouldOpenTheFix(t *testing.T) {
 
 func TestOnlyTheLastDictationCanBeFixed(t *testing.T) {
 	r := newRig(t)
-	r.dictate(t, "en", false)
+	r.dictate(t, false)
 	dir, _, _ := r.d.FixTarget()
-	r.dictate(t, "en", true) // a private one counts too
+	r.dictate(t, true) // a private one counts too
 	if _, _, reason := r.d.FixTarget(); !strings.Contains(reason, "newer dictation") {
 		t.Fatalf("reason %q", reason)
 	}
@@ -333,7 +333,7 @@ func TestTextIsNotTypedIntoAWindowThatCameToTheFront(t *testing.T) {
 	for _, private := range []bool{false, true} {
 		r := newRig(t)
 		r.engine.during = func() { r.desk.mu.Lock(); r.desk.window = 0xdef; r.desk.mu.Unlock() }
-		r.dictate(t, "en", private)
+		r.dictate(t, private)
 		if r.desk.typed() != "" || r.desk.clipboard != "Hello there. How are you?" {
 			t.Fatalf("private %v: typed %q, clipboard %q", private, r.desk.typed(), r.desk.clipboard)
 		}
@@ -344,7 +344,7 @@ func TestTextIsNotTypedIntoAWindowThatCameToTheFront(t *testing.T) {
 	// A fix of text that was never typed goes to the clipboard as well.
 	r := newRig(t)
 	r.engine.during = func() { r.desk.mu.Lock(); r.desk.window = 0xdef; r.desk.mu.Unlock() }
-	r.dictate(t, "en", false)
+	r.dictate(t, false)
 	dir, _, _ := r.d.FixTarget()
 	r.d.Fix(dir, "Fixed.")
 	if r.desk.typed() != "" || r.desk.clipboard != "Fixed." {

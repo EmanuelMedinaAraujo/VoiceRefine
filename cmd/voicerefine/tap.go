@@ -64,7 +64,7 @@ func (a *App) save(text string) error {
 		Length:     length,
 		Language:   p.Language,
 		Engine:     engine,
-		Model:      voxtype.Model(a.Vox.ActiveConfig(p.Language), engine),
+		Model:      voxtype.Model(a.Vox.ConfigFile(), engine),
 		PowerMode:  a.Vox.PowerMode(),
 		Trigger:    p.Trigger,
 		WokeUp:     p.WokeUp,
