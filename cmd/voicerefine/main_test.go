@@ -82,7 +82,7 @@ func newRig(t *testing.T) *rig {
 	r.setState("idle")
 	r.write("voxtype-power-mode", "power")
 	t.Setenv("VOXTYPE_ENGINE", "cohere")
-	r.binds = `[{"key": "F9", "modmask": 0, "release": false, "description": "Start dictation (push-to-talk, saved by VoiceRefine)"}]`
+	r.binds = `[{"key": "SPACE", "modmask": 8, "release": false, "description": "Start dictation (push-to-talk, saved by VoiceRefine)"}]`
 	os.WriteFile(vox.ConfigFile(), []byte("[cohere]\nmodel = \"cohere-transcribe-q4\"\n\n[output.post_process]\ncommand = \"/home/x/.local/bin/voicerefine tap\"\n"), 0o600)
 	return r
 }
@@ -517,7 +517,7 @@ func TestWiringProblemsFindKeysOrATapThatLeadElsewhere(t *testing.T) {
 	if p := r.a.wiringProblems(); len(p) != 0 {
 		t.Fatalf("problems %q", p)
 	}
-	r.binds = `[{"key": "F9", "modmask": 0, "release": false, "description": "Start dictation (push-to-talk)"}]`
+	r.binds = `[{"key": "SPACE", "modmask": 8, "release": false, "description": "Start dictation (push-to-talk)"}]`
 	if p := strings.Join(r.a.wiringProblems(), "\n"); !strings.Contains(p, "keys") {
 		t.Fatalf("problems %q", p)
 	}

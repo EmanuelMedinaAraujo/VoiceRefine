@@ -165,7 +165,7 @@ func (a *App) keysLeadHere() (ok, known bool) {
 		return false, false
 	}
 	for _, b := range binds {
-		if b.Key == "F9" && b.Modmask == 0 && !b.Release {
+		if b.Key == "SPACE" && b.Modmask == 8 && !b.Release { // ALT+SPACE
 			return strings.Contains(b.Description, "VoiceRefine"), true
 		}
 	}

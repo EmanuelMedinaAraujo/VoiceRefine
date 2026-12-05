@@ -8,9 +8,9 @@ Recordings and transcripts stay on the local machine and are never committed her
 
 ## What gets saved
 
-Dictation with F9, ALT+SPACE, hold Right Alt and SUPER+CTRL+X is saved (English only; German dictation was dropped on 2026-11-12). Nothing is saved for:
+Dictation with ALT+SPACE, hold Right Alt and SUPER+CTRL+X is saved (English only; German dictation was dropped on 2026-11-12). Nothing is saved for:
 
-- SUPER+F9, the private dictation key,
+- SUPER + hold Right Alt, the private dictation key,
 - battery mode (the power-saver profile), also when it is forced with `voxtype-mode battery`,
 - a running meeting (`voxtype-meeting`), because Voxtype then dictates in the meeting language,
 - a key press while Voxtype is still turning the last dictation into text.
