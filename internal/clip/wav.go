@@ -3,6 +3,8 @@ package clip
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 	"time"
@@ -90,4 +92,44 @@ func writeHeader(w io.Writer, dataBytes int64) error {
 		[4]byte{'d', 'a', 't', 'a'}, uint32(dataBytes),
 	}
 	return binary.Write(w, binary.LittleEndian, h)
+}
+
+// DecodeWAV returns the raw samples of a WAV file that is already in the format the clips use.
+func DecodeWAV(wav []byte) ([]byte, error) {
+	if len(wav) < 12 || string(wav[:4]) != "RIFF" || string(wav[8:12]) != "WAVE" {
+		return nil, errors.New("not a WAV file")
+	}
+	known := false
+	for rest := wav[12:]; len(rest) >= 8; {
+		id, size := string(rest[:4]), int(binary.LittleEndian.Uint32(rest[4:8]))
+		body := rest[8:]
+		switch id {
+		case "fmt ":
+			if size < 16 || len(body) < 16 {
+				return nil, errors.New("broken WAV header")
+			}
+			format, channels := binary.LittleEndian.Uint16(body), binary.LittleEndian.Uint16(body[2:])
+			rate, bits := binary.LittleEndian.Uint32(body[4:]), binary.LittleEndian.Uint16(body[14:])
+			if format != 1 || channels != 1 || rate != SampleRate || bits != 8*bytesPerSample {
+				return nil, fmt.Errorf("need 16-bit mono at %d Hz, got format %d, %d channel(s), %d Hz, %d bits", SampleRate, format, channels, rate, bits)
+			}
+			known = true
+		case "data":
+			if !known {
+				return nil, errors.New("WAV data without a format")
+			}
+			pcm := body[:min(size, len(body))]
+			pcm = pcm[:len(pcm)-len(pcm)%bytesPerSample]
+			if len(pcm) == 0 {
+				return nil, errors.New("WAV file without audio")
+			}
+			return pcm, nil
+		}
+		skip := size + size%2 // chunks are padded to an even length
+		if skip > len(body) {
+			break
+		}
+		rest = body[skip:]
+	}
+	return nil, errors.New("WAV file without audio")
 }

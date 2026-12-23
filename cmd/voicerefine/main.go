@@ -19,6 +19,8 @@ const usage = `usage: voicerefine <command>
                   fix window, and otherwise passes Shift+F5 on to the app
   last [--opened] what the fix window shows: the last dictation, while it can still be fixed
   fix <dir>       saves the text on stdin as the fix, and puts it in the app when that is safe
+  import --engine <name> --model <name> [--language en] [--trigger name] [--app class] <wav>
+                  saves a dictation another program made: its audio file, and the text on stdin
   check [--notify] [--baseline]
                   reports what an update broke or what upstream changed; never changes anything
 `
@@ -43,6 +45,8 @@ func main() {
 		err = a.lastCmd(args)
 	case "fix":
 		err = a.fix(args)
+	case "import":
+		err = a.importClip(args)
 	case "check":
 		err = a.check(args)
 	default:

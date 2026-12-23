@@ -59,6 +59,8 @@ type rig struct {
 	commands  []string
 	typed     []string
 	window    string // the focused window's Hyprland address
+	class     string // and its class
+	failed    bool   // systemd says the T3 Code hook did not load
 	clipboard string
 	copies    []string // the arguments and content of each wl-copy
 	copied    string   // what wl-paste reads; empty when nothing was copied
@@ -118,7 +120,12 @@ func (r *rig) command(stdin, name string, args ...string) (string, error) {
 		if r.tags != "" {
 			return `{"address": "` + r.window + `", "tags": ` + r.tags + `}`, nil
 		}
-		return `{"address": "` + r.window + `"}`, nil
+		return `{"address": "` + r.window + `", "class": "` + r.class + `"}`, nil
+	case "systemctl":
+		if r.failed {
+			return "failed\n", nil
+		}
+		return "inactive\n", errors.New("exit status 1")
 	case "notify-send":
 		r.notified = append(r.notified, strings.Join(args, " "))
 	case "wtype":

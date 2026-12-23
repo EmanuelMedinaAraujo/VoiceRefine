@@ -85,6 +85,9 @@ type Last struct {
 	InApp   string    `json:"in_app"` // the text the app holds now: as typed, or as last replaced by a fix
 	Window  string    `json:"window"` // Hyprland address of the window it was typed into
 	TypedAt time.Time `json:"typed_at"`
+	// Imported: another program typed the text and may have cleaned it up first, so InApp can differ
+	// from what the app shows. A fix then never deletes text there and goes to the clipboard.
+	Imported bool `json:"imported,omitempty"`
 }
 
 func (a *App) path(name string) string { return filepath.Join(a.Run, name) }

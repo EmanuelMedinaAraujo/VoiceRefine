@@ -1,0 +1,17 @@
+#!/bin/sh
+# Starts saving T3 Code's ElevenLabs dictations, once for each start of its server. The systemd user
+# unit voicerefine-t3code.path runs this whenever T3 Code writes its runtime file.
+runtime="${T3CODE_HOME:-$HOME/.t3}/userdata/server-runtime.json"
+done_file="$XDG_RUNTIME_DIR/voicerefine/t3code-attached"
+pid=$(jq -r '.pid // empty' "$runtime" 2>/dev/null)
+[ -n "$pid" ] && [ -r "/proc/$pid/stat" ] || { echo "voicerefine: T3 Code is not running"; exit 0; }
+# The start time tells a restarted server from one with a reused process id.
+server="$pid $(sed 's/^.*) //' "/proc/$pid/stat" | cut -d' ' -f20)"
+[ "$(cat "$done_file" 2>/dev/null)" = "$server" ] && exit 0
+# T3 Code's own program is also a Node, so no other Node has to be installed.
+ELECTRON_RUN_AS_NODE=1 "/proc/$pid/exe" "$(dirname "$(readlink -f "$0")")/attach.mjs" "$pid" || {
+  notify-send -u critical "T3 Code dictations are not saved" "See: journalctl --user -u voicerefine-t3code"
+  exit 1
+}
+mkdir -p -m 700 "$XDG_RUNTIME_DIR/voicerefine"
+echo "$server" >"$done_file"

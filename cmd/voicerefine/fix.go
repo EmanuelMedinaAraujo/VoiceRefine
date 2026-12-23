@@ -114,12 +114,16 @@ func (a *App) acceptKey(args []string) error {
 		return errUsage
 	}
 	var accepted bool
+	message, showFor := "The last dictation counts as right.", "1500"
 	err := a.locked(func() error {
 		l, _ := a.fixable()
 		if l == nil || !a.inTime(l) || a.activeWindow() != l.Window {
 			return nil
 		}
 		accepted = true
+		if l.Imported { // the app may show a cleaned-up text, so show the one that was accepted
+			message, showFor = l.InApp, "6000"
+		}
 		return clip.UpdateInfo(l.Dir, func(i *clip.Info) {
 			if i.Status == clip.Untouched {
 				i.Status = clip.Verified
@@ -131,7 +135,7 @@ func (a *App) acceptKey(args []string) error {
 		return err
 	}
 	if accepted {
-		a.Command("", "notify-send", "-t", "1500", "Accepted", "The last dictation counts as right.")
+		a.Command("", "notify-send", "-t", showFor, "Accepted", message)
 		return nil
 	}
 	_, err = a.Command("", "hyprctl", "dispatch", `hl.dsp.send_shortcut({ mods = "SHIFT", key = "F5" })`)
@@ -207,7 +211,7 @@ func (a *App) inTime(l *Last) bool {
 // canReplace is true while the same window is in front, no dictation started since, and the
 // text was typed only a short time ago.
 func (a *App) canReplace(l *Last) bool {
-	if !a.inTime(l) {
+	if l.Imported || !a.inTime(l) {
 		return false
 	}
 	for end := a.Now().Add(focusWait); ; time.Sleep(25 * time.Millisecond) {

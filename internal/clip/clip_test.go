@@ -126,3 +126,22 @@ func TestEncodeWAVMatchesRawToWAV(t *testing.T) {
 		t.Fatalf("EncodeWAV gives %d bytes, RawToWAV %d", len(got), len(want))
 	}
 }
+
+func TestDecodeWAVReadsBackAndRefusesOtherFormats(t *testing.T) {
+	pcm := []byte{1, 2, 3, 4}
+	wav := EncodeWAV(pcm)
+	if got, err := DecodeWAV(wav); err != nil || !bytes.Equal(got, pcm) {
+		t.Fatalf("got %v, %v", got, err)
+	}
+	extra := append(append(append([]byte{}, wav[:36]...), 'L', 'I', 'S', 'T', 3, 0, 0, 0, 9, 9, 9, 0), wav[36:]...)
+	if got, err := DecodeWAV(extra); err != nil || !bytes.Equal(got, pcm) {
+		t.Fatalf("with an extra chunk: %v, %v", got, err)
+	}
+	stereo := bytes.Clone(wav)
+	stereo[22] = 2
+	for name, bad := range map[string][]byte{"stereo": stereo, "empty": EncodeWAV(nil), "short": wav[:20], "text": []byte("hello")} {
+		if _, err := DecodeWAV(bad); err == nil {
+			t.Errorf("%s: no error", name)
+		}
+	}
+}

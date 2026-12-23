@@ -1,0 +1,6 @@
+[Unit]
+Description=Save T3 Code's ElevenLabs dictations with VoiceRefine
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/lib/voicerefine/t3code/attach

@@ -141,6 +141,9 @@ func (a *App) wiringProblems() []string {
 	if config, _ := os.ReadFile(a.Vox.ConfigFile()); !strings.Contains(string(config), tapCommand) {
 		out = append(out, "Voxtype no longer hands its text to VoiceRefine. Re-run VoiceRefine's install.sh.")
 	}
+	if state, _ := a.Command("", "systemctl", "--user", "is-failed", "voicerefine-t3code.service"); strings.TrimSpace(state) == "failed" {
+		out = append(out, "T3 Code's dictations are not saved: the hook did not load. See 'journalctl --user -u voicerefine-t3code'.")
+	}
 	return out
 }
 
